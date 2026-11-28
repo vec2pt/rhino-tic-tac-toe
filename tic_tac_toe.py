@@ -1,6 +1,7 @@
 """Implementation of a Tic-Tac-Toe game for Rhino, using the Minimax Algorithm."""
 
 import random
+from itertools import product
 
 import rhinoscriptsyntax as rs
 
@@ -21,10 +22,9 @@ class TicTacToe:
     def get_possible_moves(self):
         """Generating a list of possible moves"""
         possible_moves = []
-        for i in range(3):
-            for j in range(3):
-                if self.board[i][j] == "-":
-                    possible_moves.append((i, j))
+        for i, j in product(range(3), repeat=2):
+            if self.board[i][j] == "-":
+                possible_moves.append((i, j))
         return possible_moves
 
     def is_victory(self):
@@ -127,7 +127,7 @@ class TicTacToe:
         """Character selection for the player"""
         if (
             rs.ListBox(
-                (PLAYER_O, PLAYER_X),
+                [PLAYER_O, PLAYER_X],
                 message="Choose your symbol",
                 default=PLAYER_O,
             )
@@ -140,7 +140,7 @@ class TicTacToe:
     def player_move(self):
         """Player move"""
         while True:
-            point = rs.GetPoint("{} turn".format(self.player_symbol))
+            point = rs.GetPoint(f"{self.player_symbol} turn")
             for i, j in self.get_possible_moves():
                 p_x = point[0]
                 p_y = point[1]
@@ -200,7 +200,7 @@ class TicTacToe:
         while True:
             self.enter_move()
             if self.is_victory():
-                message = "{} wins!".format(self.next_player(self.whose_move))
+                message = f"{self.next_player(self.whose_move)} wins!"
                 rs.MessageBox(message, buttons=0, title="Tic Tac Toe")
                 return
             if self.is_tie():
