@@ -16,33 +16,44 @@ class TicTacToe:
         self.board = [["-", "-", "-"], ["-", "-", "-"], ["-", "-", "-"]]
         self.player_symbol = PLAYER_O
         self.ai_symbol = PLAYER_X
-        self.whose_move = PLAYER_O
+        self.is_player_move = True
         self.board_location_point = (0, 0, 0)
 
-    def get_possible_moves(self):
+    def _calculate_grid(
+        self, i: int, j: int, size: float = CELL_SIZE
+    ) -> tuple[tuple[float, float], tuple[float, float]]:
+        x1 = self.board_location_point[0] + i * size
+        y1 = self.board_location_point[1] + j * size
+        x2 = self.board_location_point[0] + (i + 1) * size
+        y2 = self.board_location_point[1] + (j + 1) * size
+        return ((x1, y1), (x2, y2))
+
+    def _get_possible_moves(self) -> list[tuple[int, int]]:
         """Generating a list of possible moves"""
-        possible_moves = []
-        for i, j in product(range(3), repeat=2):
-            if self.board[i][j] == "-":
-                possible_moves.append((i, j))
-        return possible_moves
+        return [
+            (i, j)
+            for i, j in product(range(3), repeat=2)
+            if self.board[i][j] == "-"
+        ]
 
     def is_victory(self):
         """Victory check"""
+        # Check rows and columns
         for i in range(3):
-            if self.board[i][0] == self.board[i][1] == self.board[i][2] != "-":
+            if (
+                self.board[i][0] == self.board[i][1] == self.board[i][2] != "-"
+            ) or (
+                self.board[0][i] == self.board[1][i] == self.board[2][i] != "-"
+            ):
                 return True
-            if self.board[0][i] == self.board[1][i] == self.board[2][i] != "-":
-                return True
-        if self.board[0][0] == self.board[1][1] == self.board[2][2] != "-":
-            return True
-        if self.board[0][2] == self.board[1][1] == self.board[2][0] != "-":
-            return True
-        return False
+        # Check diagonals
+        return (
+            self.board[0][0] == self.board[1][1] == self.board[2][2] != "-"
+        ) or (self.board[0][2] == self.board[1][1] == self.board[2][0] != "-")
 
     def is_tie(self):
         """Tie check"""
-        return all([all([j != "-" for j in self.board[i]]) for i in range(3)])
+        return not any("-" in row for row in self.board)
 
     def next_player(self, previous_player):
         """Switches to the next player"""
@@ -50,18 +61,18 @@ class TicTacToe:
 
     def enter_move(self):
         """Apply the move"""
-        self.get_possible_moves()
-        if self.whose_move == self.player_symbol:
+        if self.is_player_move:
             i, j = self.player_move()
         else:
             i, j = self.ai_move()
-        p1, p2 = self.grid[i][j]
+        p1, p2 = self._calculate_grid(i, j)
         point = ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, 0)
-        self.board[i][j] = self.whose_move
-        self.draw_x(point) if self.whose_move == PLAYER_X else self.draw_o(
-            point
-        )
-        self.whose_move = self.next_player(self.whose_move)
+
+        symbol = self.player_symbol if self.is_player_move else self.ai_symbol
+        self.board[i][j] = symbol
+        self.draw_x(point) if symbol == PLAYER_X else self.draw_o(point)
+
+        self.is_player_move = not self.is_player_move
 
     def create_board(self, size=CELL_SIZE):
         """Drawing a game board"""
@@ -69,17 +80,6 @@ class TicTacToe:
         if board_location_point:
             self.board_location_point = board_location_point
         point = self.board_location_point
-        self.grid = []
-        for i in range(3):
-            row = []
-            for j in range(3):
-                x1 = point[0] + i * size
-                y1 = point[1] + j * size
-                x2 = point[0] + (i + 1) * size
-                y2 = point[1] + (j + 1) * size
-                row.append([(x1, y1), (x2, y2)])
-            self.grid.append(row)
-
         rectangles = [
             rs.AddRectangle(
                 (point[0], point[1] + size - size * 0.025, 0),
@@ -141,10 +141,9 @@ class TicTacToe:
         """Player move"""
         while True:
             point = rs.GetPoint(f"{self.player_symbol} turn")
-            for i, j in self.get_possible_moves():
-                p_x = point[0]
-                p_y = point[1]
-                g = self.grid[i][j]
+            p_x, p_y, _ = point
+            for i, j in self._get_possible_moves():
+                g = self._calculate_grid(i, j)
                 if g[0][0] <= p_x <= g[1][0] and g[0][1] <= p_y <= g[1][1]:
                     return (i, j)
 
@@ -152,7 +151,7 @@ class TicTacToe:
         """Best move for AI"""
         best_score = -1000
         best_move = None
-        for i, j in self.get_possible_moves():
+        for i, j in self._get_possible_moves():
             self.board[i][j] = self.ai_symbol
             score = self.minimax(self.ai_symbol)
             self.board[i][j] = "-"
@@ -172,20 +171,16 @@ class TicTacToe:
             return 0
         if depth == MINIMAX_DEPTH:
             return 0
-        if maximizing:
-            best_score = -1000
-        else:
-            best_score = 1000
-        for i, j in self.get_possible_moves():
+        best_score = -1000 if maximizing else 1000
+        for i, j in self._get_possible_moves():
             self.board[i][j] = self.next_player(player)
             score = self.minimax(
                 self.next_player(player), depth + 1, not maximizing
             )
             self.board[i][j] = "-"
-            if maximizing:
-                best_score = max(best_score, score)
-            else:
-                best_score = min(best_score, score)
+            best_score = (
+                max(best_score, score) if maximizing else min(best_score, score)
+            )
         return best_score
 
     def start(self):
@@ -194,16 +189,16 @@ class TicTacToe:
         self.get_player_symbol()
 
         # Who will start the game?
-        if random.randint(0, 1):
-            self.whose_move = self.ai_symbol
+        self.is_player_move = random.randint(0, 1)
 
+        # Game loop
         while True:
             self.enter_move()
             if self.is_victory():
-                message = f"{self.next_player(self.whose_move)} wins!"
+                message = f"{self.player_symbol if not self.is_player_move else self.ai_symbol} wins!"
                 rs.MessageBox(message, buttons=0, title="Tic Tac Toe")
                 return
-            if self.is_tie():
+            elif self.is_tie():
                 rs.MessageBox("Tie!", buttons=0, title="Tic Tac Toe")
                 return
 
