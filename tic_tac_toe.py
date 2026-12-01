@@ -1,4 +1,5 @@
 """Implementation of a Tic-Tac-Toe game for Rhino, using the Minimax Algorithm."""
+#! python3
 
 import random
 from itertools import product
