@@ -25,6 +25,7 @@ class TicTacToe:
         self._player_symbol = PLAYER_O
         self._npc_symbol = PLAYER_X
         self._is_player_turn = True
+        self._turn_number = 0
 
     def _calculate_cell_bounds(
         self, i: int, j: int
@@ -175,7 +176,13 @@ class TicTacToe:
 
     def _turn(self):
         """Players turn"""
-        i, j = self._player_turn() if self._is_player_turn else self._npc_turn()  # type: ignore
+        if self._is_player_turn:
+            i, j = self._player_turn()
+        else:
+            if self._turn_number:
+                i, j = self._npc_turn()  # type: ignore
+            else:
+                i, j = random.randint(0, 2), random.randint(0, 2)
         symbol = (
             self._player_symbol if self._is_player_turn else self._npc_symbol
         )
@@ -206,6 +213,7 @@ class TicTacToe:
             elif self._is_tie():
                 rs.MessageBox("Tie!", buttons=0, title="Tic Tac Toe")
                 return
+            self._turn_number += 1
 
 
 if __name__ == "__main__":
