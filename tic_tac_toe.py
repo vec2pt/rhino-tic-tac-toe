@@ -17,12 +17,19 @@ class TicTacToe:
         minimax_depth: int = 10,
         board_location_point: tuple[float, float, float] = (0, 0, 0),
     ) -> None:
+        """Tic-Tac-Toe game.
+
+        Args:
+            cell_size: Cell size.
+            minimax_depth: Depth of minimax algorithm.
+            board_location_point: Board location point.
+        """
         # Config
         self._cell_size = cell_size
         self._minimax_depth = minimax_depth
         self._board_location_point = board_location_point
 
-        self.board = [["-", "-", "-"], ["-", "-", "-"], ["-", "-", "-"]]
+        self._board = [["-", "-", "-"], ["-", "-", "-"], ["-", "-", "-"]]
         self._player_symbol = PLAYER_O
         self._npc_symbol = PLAYER_X
         self._is_player_turn = True
@@ -31,6 +38,15 @@ class TicTacToe:
     def _calculate_cell_bounds(
         self, i: int, j: int
     ) -> tuple[tuple[float, float], tuple[float, float]]:
+        """Calculate the cell bounds based on the coordinates.
+
+        Args:
+            i: 'x' coordinate
+            j: 'y' coordinate
+
+        Returns:
+            Cell bounds.
+        """
         x1 = self._board_location_point[0] + i * self._cell_size
         y1 = self._board_location_point[1] + j * self._cell_size
         x2 = self._board_location_point[0] + (i + 1) * self._cell_size
@@ -38,35 +54,62 @@ class TicTacToe:
         return ((x1, y1), (x2, y2))
 
     def _get_possible_moves(self) -> list[tuple[int, int]]:
-        """Generating a list of possible moves"""
+        """Generates a list of possible moves.
+
+        Returns:
+            List of coordinates for possible moves.
+        """
         return [
             (i, j)
             for i, j in product(range(3), repeat=2)
-            if self.board[i][j] == "-"
+            if self._board[i][j] == "-"
         ]
 
     def _is_victory(self) -> bool:
-        """Victory check"""
+        """Victory check.
+
+        Returns:
+            True if someone won the game.
+        """
         # Check rows and columns
         for i in range(3):
             if (
-                self.board[i][0] == self.board[i][1] == self.board[i][2] != "-"
+                self._board[i][0]
+                == self._board[i][1]
+                == self._board[i][2]
+                != "-"
             ) or (
-                self.board[0][i] == self.board[1][i] == self.board[2][i] != "-"
+                self._board[0][i]
+                == self._board[1][i]
+                == self._board[2][i]
+                != "-"
             ):
                 return True
         # Check diagonals
         return (
-            self.board[0][0] == self.board[1][1] == self.board[2][2] != "-"
-        ) or (self.board[0][2] == self.board[1][1] == self.board[2][0] != "-")
+            self._board[0][0] == self._board[1][1] == self._board[2][2] != "-"
+        ) or (
+            self._board[0][2] == self._board[1][1] == self._board[2][0] != "-"
+        )
 
     def _is_tie(self) -> bool:
-        """Tie check"""
-        return not any("-" in row for row in self.board)
+        """Tie check.
 
-    def _next_player(self, previous_player: str) -> str:
-        """Switches to the next player"""
-        return PLAYER_O if previous_player == PLAYER_X else PLAYER_X
+        Returns:
+            True if tie.
+        """
+        return not any("-" in row for row in self._board)
+
+    def _next_player(self, current_player: str) -> str:
+        """Returns the next player.
+
+        Args:
+            current_player: Current player.
+
+        Returns:
+            Next player.
+        """
+        return PLAYER_O if current_player == PLAYER_X else PLAYER_X
 
     def _draw_board(self) -> None:
         """Drawing a game board"""
@@ -101,12 +144,20 @@ class TicTacToe:
         rs.DeleteObjects(rectangles)
 
     def _draw_o(self, point: tuple[float, float, float]) -> None:
-        """Drawing O"""
+        """Drawing a circle on the board.
+
+        Args:
+            point: Center point.
+        """
         rs.AddCircle(point, self._cell_size * (0.7 / 2))
         rs.AddCircle(point, self._cell_size * (0.7 / 2 - 0.05))
 
     def _draw_x(self, point: tuple[float, float, float]) -> None:
-        """Drawing X"""
+        """Drawing a cross on the board.
+
+        Args:
+            point: Center point.
+        """
         x = point[0] - self._cell_size * 0.025
         y = point[1] - (self._cell_size * 0.75) / 2
         r = rs.AddRectangle(
@@ -120,7 +171,7 @@ class TicTacToe:
         rs.CurveBooleanUnion(rectangles)
         rs.DeleteObjects(rectangles)
 
-    def _select_player_symbol(self):
+    def _select_player_symbol(self) -> None:
         """Character selection for the player"""
         if (
             rs.ListBox(
@@ -134,8 +185,12 @@ class TicTacToe:
         else:
             self._player_symbol, self._npc_symbol = (PLAYER_X, PLAYER_O)
 
-    def _player_turn(self):
-        """Player turn"""
+    def _player_turn(self) -> tuple[int, int]:
+        """Player turn.
+
+        Returns:
+            Coordinates on the board.
+        """
         while True:
             point = rs.GetPoint(f"{self._player_symbol} turn")
             point_x, point_y, _ = point
@@ -144,39 +199,54 @@ class TicTacToe:
                 if p1[0] <= point_x <= p2[0] and p1[1] <= point_y <= p2[1]:
                     return (i, j)
 
-    def _npc_turn(self):
-        """Best turn for NPC"""
+    def _npc_turn(self) -> tuple[int, int]:
+        """Best turn for the NPC.
+
+        Returns:
+            Coordinates on the board.
+        """
         best_score = -1000
-        best_move = None
+        best_turn = None
         for i, j in self._get_possible_moves():
-            self.board[i][j] = self._npc_symbol
+            self._board[i][j] = self._npc_symbol
             score = self._minimax(self._npc_symbol)
-            self.board[i][j] = "-"
+            self._board[i][j] = "-"
             if score > best_score:
                 best_score = score
-                best_move = (i, j)
-        return best_move
+                best_turn = (i, j)
+        return best_turn  # type: ignore
 
-    def _minimax(self, player, depth=0, maximizing=False):
-        """Minimax Algorithm"""
+    def _minimax(
+        self, player: str, depth: int = 0, maximizing: bool = False
+    ) -> int:
+        """Minimax Algorithm.
+
+        Args:
+            player: Player for whom the score will be calculated.
+            depth: Depth of the algorithm.
+            maximizing: Maximize the score if True; minimize it if False.
+
+        Returns:
+            Score for turn.
+        """
         if self._is_victory():
             return -10 if maximizing else 10
         elif self._is_tie() or depth == self._minimax_depth:
             return 0
         best_score = -1000 if maximizing else 1000
         for i, j in self._get_possible_moves():
-            self.board[i][j] = self._next_player(player)
+            self._board[i][j] = self._next_player(player)
             score = self._minimax(
                 self._next_player(player), depth + 1, not maximizing
             )
-            self.board[i][j] = "-"
+            self._board[i][j] = "-"
             best_score = (
                 max(best_score, score) if maximizing else min(best_score, score)
             )
         return best_score
 
-    def _turn(self):
-        """Players turn"""
+    def _turn(self) -> None:
+        """Players turn."""
         if self._is_player_turn:
             i, j = self._player_turn()
         else:
@@ -187,7 +257,7 @@ class TicTacToe:
         symbol = (
             self._player_symbol if self._is_player_turn else self._npc_symbol
         )
-        self.board[i][j] = symbol
+        self._board[i][j] = symbol
 
         # Draw symbol (in Rhino)
         p1, p2 = self._calculate_cell_bounds(i, j)
@@ -196,8 +266,8 @@ class TicTacToe:
 
         self._is_player_turn = not self._is_player_turn
 
-    def start(self):
-        """Starts the game"""
+    def start(self) -> None:
+        """Starts the game."""
         self._draw_board()
         self._select_player_symbol()
 
